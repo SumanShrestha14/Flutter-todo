@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:todo/components/popup.dart';
 import 'package:todo/components/todotile.dart';
+import 'package:todo/data/db.dart';
 
 class Homepage extends StatefulWidget {
   const Homepage({super.key});
@@ -10,14 +12,30 @@ class Homepage extends StatefulWidget {
 }
 
 class _HomepageState extends State<Homepage> {
+  final _DB_Box = Hive.box("DB_Box");
+  DB db = DB();
+
+  @override
+  void initState() {
+    // if this is the first time ever opening this app , then create default data
+    if (_DB_Box.get("TODOLIST") == null) {
+      db.createInitialData();
+    } else {
+      // data already exists
+      db.loadData();
+    }
+    super.initState();
+  }
+
   // text controller
   final _controller = TextEditingController();
-  List todoList = [];
+  // List db.todoList = [];
 
   void checkBoxChanged(bool? val, int index) {
     setState(() {
-      todoList[index][1] = !todoList[index][1];
+      db.todoList[index][1] = !db.todoList[index][1];
     });
+    db.updateData();
   }
 
   void addNewTask() {
@@ -31,24 +49,28 @@ class _HomepageState extends State<Homepage> {
         );
       },
     );
+    // db.updateData();
   }
 
   void saveNewTask() {
     setState(() {
-      todoList.add([_controller.text, false]);
+      db.todoList.add([_controller.text, false]);
       _controller.clear();
     });
     Navigator.of(context).pop();
+    db.updateData();
   }
 
   void cancelTask() {
     Navigator.of(context).pop();
+    db.updateData();
   }
 
   void deleteTask(int index) {
     setState(() {
-      todoList.removeAt(index);
+      db.todoList.removeAt(index);
     });
+    db.updateData();
   }
 
   @override
@@ -64,13 +86,13 @@ class _HomepageState extends State<Homepage> {
         onPressed: addNewTask,
         child: Icon(Icons.add),
       ),
-      body: todoList.isNotEmpty
+      body: db.todoList.isNotEmpty
           ? ListView.builder(
-              itemCount: todoList.length,
+              itemCount: db.todoList.length,
               itemBuilder: (context, index) {
                 return TodoTile(
-                  taskName: todoList[index][0],
-                  isTaskCompleted: todoList[index][1],
+                  taskName: db.todoList[index][0],
+                  isTaskCompleted: db.todoList[index][1],
                   onChanged: (val) => checkBoxChanged(val, index),
                   deleteFunction: (context) => deleteTask(index),
                 );

@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:todo/pages/home_page.dart';
 
-void main() {
+void main() async {
+  // init hive
+  await Hive.initFlutter();
+  // open a hive box
+  var box = await Hive.openBox("DB_Box");
   runApp(const MyApp());
 }
 
